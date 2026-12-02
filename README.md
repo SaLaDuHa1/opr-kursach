@@ -180,7 +180,7 @@ README.md
 - **Сайт:** https://opr-kursach.onrender.com
 - **Репозиторий:** https://github.com/SaLaDuHa1/opr-kursach
 - **Сборка:** `Dockerfile` (Node собирает фронтенд, Python-образ запускает Uvicorn)
-- **Автодеплой:** при push в ветку `main` Render пересобирает и перезапускает сервис
+- **Автодеплой:** при push в ветку `main` Render пересобирает и перезапускает сервис (GitHub webhook → Render deploy hook)
 - **План:** Free
 
 ### Ограничения бесплатного плана
