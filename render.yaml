@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: opr-kursach
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: OPR_DATA_DIR
+        value: /var/data
