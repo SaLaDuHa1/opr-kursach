@@ -3,7 +3,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
+  Cell,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -66,8 +67,21 @@ function allScenarios(result: SolveResponse): ScenarioResult[] {
 
 function IterationTable({ method }: { method: BaseSolution }) {
   const iterations = method.iterations ?? [];
+  const [step, setStep] = useState(0);
+  const lastIndex = iterations.length - 1;
+
+  useEffect(() => {
+    setStep(0);
+  }, [method.method, iterations.length]);
+
   if (iterations.length === 0) return null;
+
   const isSimplex = method.method === "simplex";
+  const index = Math.min(Math.max(step, 0), lastIndex);
+  const it = iterations[index];
+  const totalSteps = iterations[lastIndex]?.iteration ?? lastIndex;
+
+  const go = (next: number) => setStep(Math.min(Math.max(next, 0), lastIndex));
 
   return (
     <div className="iteration-block">
@@ -75,64 +89,191 @@ function IterationTable({ method }: { method: BaseSolution }) {
         {method.method_label ?? "Метод"} — {iterations.length} состояний
         (включая начальное)
       </h3>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>№</th>
-              {isSimplex ? (
-                <>
-                  <th>Вводимая</th>
-                  <th>Выводимая</th>
-                  <th>Пивот</th>
-                </>
-              ) : (
-                <>
-                  <th>μ</th>
-                  <th>Двойств. разрыв</th>
-                </>
-              )}
-              <th>x₁</th>
-              <th>x₂</th>
-              <th>x₃</th>
-              <th>Прибыль F</th>
-              <th>Расход</th>
-              <th>Описание</th>
-            </tr>
-          </thead>
-          <tbody>
-            {iterations.map((it) => (
-              <tr key={it.iteration}>
-                <td>{it.iteration}</td>
+
+      <div className="iteration-nav">
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => go(0)}
+          disabled={index === 0}
+          title="К начальной итерации"
+        >
+          ⏮ В начало
+        </button>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => go(index - 1)}
+          disabled={index === 0}
+        >
+          ← Назад
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={lastIndex}
+          step={1}
+          value={index}
+          onChange={(e) => go(Number(e.target.value))}
+          aria-label="Номер итерации"
+        />
+        <span className="iteration-counter">
+          Шаг {it.iteration} из {totalSteps}
+        </span>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => go(index + 1)}
+          disabled={index === lastIndex}
+        >
+          Вперёд →
+        </button>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => go(lastIndex)}
+          disabled={index === lastIndex}
+          title="К последней итерации"
+        >
+          В конец ⏭
+        </button>
+      </div>
+
+      <div className="iteration-card">
+        <div className="iteration-card-head">
+          <strong>Итерация {it.iteration}</strong>
+          <span className="iteration-label">{it.label}</span>
+        </div>
+        <p className="iteration-desc">{it.description}</p>
+        <dl className="iteration-metrics">
+          {isSimplex ? (
+            <>
+              <div>
+                <dt>Вводимая переменная</dt>
+                <dd>{it.entering ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>Выводимая переменная</dt>
+                <dd>{it.leaving ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>Ведущий элемент (пивот)</dt>
+                <dd>{fmt2(it.pivot)}</dd>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <dt>Параметр барьера μ</dt>
+                <dd>{it.mu != null ? it.mu.toExponential(3) : "—"}</dd>
+              </div>
+              <div>
+                <dt>Двойственный разрыв</dt>
+                <dd>
+                  {it.duality_gap != null
+                    ? it.duality_gap.toExponential(3)
+                    : "—"}
+                </dd>
+              </div>
+            </>
+          )}
+          <div>
+            <dt>x₁, шт.</dt>
+            <dd>{fmt2(it.plan?.[0] ?? null)}</dd>
+          </div>
+          <div>
+            <dt>x₂, шт.</dt>
+            <dd>{fmt2(it.plan?.[1] ?? null)}</dd>
+          </div>
+          <div>
+            <dt>x₃, шт.</dt>
+            <dd>{fmt2(it.plan?.[2] ?? null)}</dd>
+          </div>
+          <div>
+            <dt>Прибыль F, ден. ед.</dt>
+            <dd>{fmt2(it.profit)}</dd>
+          </div>
+          <div>
+            <dt>Расход материала, кг</dt>
+            <dd>{fmt2(it.material_used)}</dd>
+          </div>
+          <div>
+            <dt>Остаток материала, кг</dt>
+            <dd>{fmt2(it.material_slack)}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <details className="iteration-all">
+        <summary>
+          Показать все итерации таблицей ({iterations.length})
+        </summary>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>№</th>
                 {isSimplex ? (
                   <>
-                    <td>{it.entering ?? "—"}</td>
-                    <td>{it.leaving ?? "—"}</td>
-                    <td>{fmt2(it.pivot)}</td>
+                    <th>Вводимая</th>
+                    <th>Выводимая</th>
+                    <th>Пивот</th>
                   </>
                 ) : (
                   <>
-                    <td>{it.mu != null ? it.mu.toExponential(2) : "—"}</td>
-                    <td>
-                      {it.duality_gap != null
-                        ? it.duality_gap.toExponential(2)
-                        : "—"}
-                    </td>
+                    <th>μ (барьер)</th>
+                    <th>Двойств. разрыв</th>
                   </>
                 )}
-                <td>{fmt2(it.plan?.[0] ?? null)}</td>
-                <td>{fmt2(it.plan?.[1] ?? null)}</td>
-                <td>{fmt2(it.plan?.[2] ?? null)}</td>
-                <td>{fmt2(it.profit)}</td>
-                <td>{fmt2(it.material_used)}</td>
-                <td style={{ whiteSpace: "normal", maxWidth: 360 }}>
-                  {it.description}
-                </td>
+                <th>x₁, шт.</th>
+                <th>x₂, шт.</th>
+                <th>x₃, шт.</th>
+                <th>Прибыль F, ден. ед.</th>
+                <th>Расход, кг</th>
+                <th>Описание</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {iterations.map((row, i) => (
+                <tr
+                  key={row.iteration}
+                  className={`iteration-row${i === index ? " row-selected" : ""}`}
+                  onClick={() => go(i)}
+                  title="Показать эту итерацию"
+                >
+                  <td>{row.iteration}</td>
+                  {isSimplex ? (
+                    <>
+                      <td>{row.entering ?? "—"}</td>
+                      <td>{row.leaving ?? "—"}</td>
+                      <td>{fmt2(row.pivot)}</td>
+                    </>
+                  ) : (
+                    <>
+                      <td>
+                        {row.mu != null ? row.mu.toExponential(2) : "—"}
+                      </td>
+                      <td>
+                        {row.duality_gap != null
+                          ? row.duality_gap.toExponential(2)
+                          : "—"}
+                      </td>
+                    </>
+                  )}
+                  <td>{fmt2(row.plan?.[0] ?? null)}</td>
+                  <td>{fmt2(row.plan?.[1] ?? null)}</td>
+                  <td>{fmt2(row.plan?.[2] ?? null)}</td>
+                  <td>{fmt2(row.profit)}</td>
+                  <td>{fmt2(row.material_used)}</td>
+                  <td style={{ whiteSpace: "normal", maxWidth: 360 }}>
+                    {row.description}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   );
 }
@@ -324,6 +465,8 @@ export default function App() {
       .map((r) => ({
         name: r.id === "base" ? "База" : r.id,
         profit: Number(r.profit!.toFixed(4)),
+        delta: r.profit_delta,
+        isBase: r.id === "base" || r.isBase === true,
       }));
   }, [comparisonRows]);
 
@@ -870,15 +1013,54 @@ export default function App() {
           <section className="panel">
             <h2>7. Визуализация</h2>
             <div className="charts">
-              <div className="chart-box">
-                <h3>Прибыль по сценариям</h3>
-                <ResponsiveContainer width="100%" height={260}>
-                  <BarChart data={profitChartData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" hide={profitChartData.length > 10} />
-                    <YAxis />
-                    <Tooltip formatter={(v: number) => fmt2(v)} />
-                    <Bar dataKey="profit" name="Прибыль" fill="#0d6e6e" />
+              <div className="chart-box chart-box-wide">
+                <h3>Прибыль по сценариям, ден. ед.</h3>
+                <p className="chart-note">
+                  Горизонтальные столбцы: прибыль F, ден. ед., с точностью до
+                  двух знаков после запятой. Базовый расчёт выделен цветом;
+                  точное значение указано у каждого столбца.
+                </p>
+                <ResponsiveContainer width="100%" height={540}>
+                  <BarChart
+                    layout="vertical"
+                    data={profitChartData}
+                    margin={{ top: 4, right: 104, left: 8, bottom: 34 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                    <XAxis
+                      type="number"
+                      tickFormatter={(v: number) => fmt2(v)}
+                      label={{
+                        value: "Прибыль, ден. ед.",
+                        position: "insideBottom",
+                        offset: -20,
+                        fontSize: 11,
+                      }}
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey="name"
+                      width={132}
+                      interval={0}
+                      tick={{ fontSize: 10 }}
+                    />
+                    <Tooltip
+                      formatter={(v: number) => [`${fmt2(v)} ден. ед.`, "Прибыль"]}
+                    />
+                    <Bar dataKey="profit" name="Прибыль, ден. ед.">
+                      <LabelList
+                        dataKey="profit"
+                        position="right"
+                        formatter={(v: number) => fmt2(v)}
+                        style={{ fontSize: 10, fill: "#24505a" }}
+                      />
+                      {profitChartData.map((d) => (
+                        <Cell
+                          key={d.name}
+                          fill={d.isBase ? "#b45309" : "#0d6e6e"}
+                        />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -899,14 +1081,32 @@ export default function App() {
                     ))}
                   </select>
                 </div>
-                <ResponsiveContainer width="100%" height={240}>
-                  <BarChart data={planChartData}>
+                <ResponsiveContainer width="100%" height={280}>
+                  <BarChart
+                    data={planChartData}
+                    margin={{ top: 24, right: 16, left: 8, bottom: 24 }}
+                  >
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="name" />
-                    <YAxis />
-                    <Tooltip formatter={(v: number) => fmt2(v)} />
-                    <Legend />
-                    <Bar dataKey="value" name="Объём" fill="#2a6f97" />
+                    <YAxis
+                      label={{
+                        value: "Объём выпуска, шт.",
+                        angle: -90,
+                        position: "insideLeft",
+                        fontSize: 11,
+                      }}
+                    />
+                    <Tooltip
+                      formatter={(v: number) => [`${fmt2(v)} шт.`, "Объём"]}
+                    />
+                    <Bar dataKey="value" name="Объём, шт." fill="#2a6f97">
+                      <LabelList
+                        dataKey="value"
+                        position="top"
+                        formatter={(v: number) => fmt2(v)}
+                        style={{ fontSize: 10, fill: "#24505a" }}
+                      />
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
