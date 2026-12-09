@@ -61,6 +61,14 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+function plural(n: number, forms: [string, string, string]): string {
+  const n10 = n % 10;
+  const n100 = n % 100;
+  if (n10 === 1 && n100 !== 11) return forms[0];
+  if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return forms[1];
+  return forms[2];
+}
+
 function allScenarios(result: SolveResponse): ScenarioResult[] {
   return [...result.scenarios.a, ...result.scenarios.b, result.scenarios.c];
 }
@@ -86,7 +94,8 @@ function IterationTable({ method }: { method: BaseSolution }) {
   return (
     <div className="iteration-block">
       <h3>
-        {method.method_label ?? "Метод"} — {iterations.length} состояний
+        {method.method_label ?? "Метод"} — {iterations.length}{" "}
+        {plural(iterations.length, ["состояние", "состояния", "состояний"])}{" "}
         (включая начальное)
       </h3>
 
